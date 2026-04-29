@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: watchlist
+      POSTGRES_PASSWORD: watchlist
+      POSTGRES_DB: watchlist
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U watchlist"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailhog:
+    image: mailhog/mailhog
+    ports:
+      - "8025:8025"
+
+  backend:
+    build:
+      context: ./back-nest-watchlist
+    environment:
+      DATABASE_URL: postgresql://watchlist:watchlist@postgres:5432/watchlist
+      JWT_SECRET: super_secret_watchlist_jwt
+      JWT_EXPIRES_IN: 7d
+      APP_URL: http://localhost:3000
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+      MAIL_USER: ""
+      MAIL_PASS: ""
+    ports:
+      - "3000:3000"
+      - "5555:5555"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    command: >
+      sh -c "npx prisma db push --accept-data-loss &&
+             npx prisma db seed &&
+             node dist/src/main.js"
+
+  frontend:
+    build:
+      context: ./front-react-watchlist
+      args:
+        REACT_APP_API_URL: http://localhost:3000
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

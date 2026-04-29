@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum WatchStatus {
+  WANT_TO_WATCH
+  WATCHING
+  WATCHED
+}
+
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  username        String    @unique
+  passwordHash    String
+  displayColor    String    @default("#4F46E5")
+  role            Role      @default(USER)
+  isEmailVerified Boolean   @default(false)
+  emailToken      String?
+  twoFactorCode   String?
+  twoFactorExpiry DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  movies          Movie[]
+}
+
+model Movie {
+  id        String      @id @default(uuid())
+  title     String
+  genre     String?
+  status    WatchStatus @default(WANT_TO_WATCH)
+  rating    Int?
+  notes       String?
+  posterImage String?
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([userId])
+}
